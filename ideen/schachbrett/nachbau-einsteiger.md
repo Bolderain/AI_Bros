@@ -54,10 +54,15 @@ Für 80 mm/s und Schachfelder von 50 mm reichen Rollen nach meiner Einschätzung
 
 ## 3. Bauablauf in Stufen
 
+Interaktive Anleitung mit Zeichnungen zu jedem Schritt und einer Ablauf-Simulation eines Zugs:
+[`anleitung/index.html`](anleitung/index.html). Druckteile, Testprogramm und Raster-Vorlage für
+Stufe 1 liegen in [`magnettest/`](magnettest/). Stufe 1 kostet rund 95 € Teile (Schätzung),
+der Rest wird erst nach bestandenem Test gekauft.
+
 | Stufe | Was | Ergebnis, bevor es weitergeht |
 |---|---|---|
 | 0 | Löten üben am Übungsbausatz (W08) | Saubere Lötstellen an Durchsteckbauteilen |
-| 1 | **Magnettest auf dem Tisch:** Netzteil, DRV8871, Elektromagnet, ein Stück 4-mm-Glas, zwei Testfiguren (Stahlscheibe und Neodym) | Figur folgt durch das Glas. Figur bleibt beim Loslassen stehen. Nachbarfigur in 25 mm Abstand wird nicht mitgezogen. Erst dann Figurenfuß festlegen. |
+| 1 | **Magnettest auf dem Tisch:** Netzteil, DRV8871, Elektromagnet, 4-mm-Acrylplatte, je zwei Testfiguren mit Stahlscheibe und mit Neodym, optional ein Hall-Sensor | Figur folgt durch das Glas. Figur bleibt beim Loslassen stehen. Nachbarfigur in 25 mm Abstand wird nicht mitgezogen. Erst dann Figurenfuß festlegen. |
 | 2 | Rahmen, Portal, Riemen, Motoren, SKR, Klipper auf dem Pi 5 | Referenzfahrt klappt, Schlitten fährt jede Feldmitte an |
 | 3 | Glas, Motiv, 32 Figuren, Python-Skript schickt Züge an Klipper | Engine-Zug wird auf dem Brett ausgeführt, Mensch gibt seinen Zug vorerst per Tastatur/Handy ein |
 | 4 | Sensorlage für die Zugerkennung | Brett erkennt den Zug des Menschen |

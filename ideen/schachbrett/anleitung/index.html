@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Schachbrett Bauplan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Schachbrett für Löt-Einsteiger: Ablauf eines Zugs im neuen Aufbau und Schritt-für-Schritt-Anleitung vom Magnettest bis zur Sensorik.">
+<style>
+/* Layout: Kopf mit zwei Ansichten, darunter Arbeitsfläche (Zeichnung links, Erklärung rechts), stapelt sich am Handy.
+   Palette wie bei den anderen Simulationen im Repo. */
+:root {
+  color-scheme: light;
+  --bg: #f4f3ef; --surface: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.12); --chip: #ecebe6;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a;
+  --good: #0ca30c; --warn: #b07a00; --crit: #d03b3b;
+  --accent: #2a78d6; --accent-ink: #ffffff;
+  --sqL: #f2e7cd; --sqD: #c9ad80; --lane: #ece4d2; --mech: #6b655c; --alu: #a9adb3;
+  --pw: #fbf8f1; --pwS: #3a342c; --pwT: #2f2b28;
+  --pb: #2f2b28; --pbS: #0b0b0b; --pbT: #f4efe4;
+  --glass: rgba(120,170,190,0.28); --wood: #d8c9a8; --copper: #b5553a; --steel: #8f959c;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.12); --chip: #262624;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70;
+    --good: #2fae2f; --warn: #fab219; --crit: #e05252;
+    --accent: #3987e5; --accent-ink: #ffffff;
+    --sqL: #b8ac93; --sqD: #7d6748; --lane: #2d2b27; --mech: #9a948a; --alu: #6f747b;
+    --pw: #f3eee2; --pwS: #0b0b0b; --pwT: #2f2b28;
+    --pb: #151413; --pbS: #a39d92; --pbT: #f0ebdf;
+    --glass: rgba(120,170,190,0.22); --wood: #5a4f3c; --copper: #c86a4c; --steel: #7d838a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+  --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.12); --chip: #262624;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70;
+  --good: #2fae2f; --warn: #fab219; --crit: #e05252;
+  --accent: #3987e5; --accent-ink: #ffffff;
+  --sqL: #b8ac93; --sqD: #7d6748; --lane: #2d2b27; --mech: #9a948a; --alu: #6f747b;
+  --pw: #f3eee2; --pwS: #0b0b0b; --pwT: #2f2b28;
+  --pb: #151413; --pbS: #a39d92; --pbT: #f0ebdf;
+  --glass: rgba(120,170,190,0.22); --wood: #5a4f3c; --copper: #c86a4c; --steel: #7d838a;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1280px; margin: 0 auto; padding-block: 16px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header { display: flex; gap: 12px 24px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; margin-bottom: 14px; }
+h1 { font-size: 24px; margin: 0 0 2px; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: 18px; margin: 0; text-wrap: balance; }
+h3 { font-size: 13px; margin: 0 0 6px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink2); }
+.sub { margin: 0; color: var(--ink2); max-width: 70ch; }
+button { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; cursor: pointer; min-height: 36px; }
+button:hover { border-color: var(--muted); }
+button:disabled { opacity: 0.4; cursor: default; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+a { color: var(--accent); }
+.tabs { display: flex; gap: 4px; background: var(--chip); padding: 4px; border-radius: 10px; }
+.tabs button { border: 0; background: transparent; }
+.tabs button[aria-selected="true"] { background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,0.12); font-weight: 600; }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; min-width: 0; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+svg { display: block; max-width: 100%; height: auto; }
+.svgbox { overflow-x: auto; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 2px 9px; border-radius: 99px; background: var(--chip); color: var(--ink2); white-space: nowrap; }
+.pill.on { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); font-weight: 600; }
+.pill.rev { background: color-mix(in srgb, var(--s2) 20%, transparent); color: var(--s2); font-weight: 600; }
+.pill.p { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* Ablauf */
+.chain { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0 12px; }
+.blk { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: 12px; line-height: 1.3; background: var(--bg); transition: background .2s, border-color .2s; min-width: 0; }
+.blk b { display: block; font-size: 13px; }
+.blk.act { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.steplist { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.steplist li button { width: 100%; text-align: left; border: 0; background: transparent; padding: 5px 8px; min-height: 0; border-radius: 6px; display: flex; gap: 8px; }
+.steplist li button .n { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 1.6em; }
+.steplist li button[aria-current="step"] { background: var(--chip); font-weight: 600; }
+.explain { min-height: 7.5em; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 13px; }
+
+/* Bauen */
+.build { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .build { grid-template-columns: minmax(0, 1fr); } }
+.nav { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 8px); max-height: calc(100vh - 24px); overflow: auto; }
+@media (max-width: 900px) { .nav { position: static; max-height: none; } }
+.phase { margin-bottom: 10px; }
+.phase > .ph { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink2); padding: 4px 8px; display: flex; justify-content: space-between; gap: 8px; }
+.phase ol { list-style: none; margin: 0; padding: 0; }
+.phase li button { width: 100%; text-align: left; border: 0; background: transparent; padding: 5px 8px; min-height: 0; border-radius: 6px; font-size: 14px; display: flex; gap: 8px; align-items: baseline; }
+.phase li button[aria-current="step"] { background: var(--chip); font-weight: 600; }
+.dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--muted); flex: none; transform: translateY(1px); }
+.dot.done { background: var(--good); border-color: var(--good); }
+.gate { border-left: 3px solid var(--warn); }
+.card h2 { margin-bottom: 4px; }
+.meta { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 14px; }
+@media (max-width: 700px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+ol.do { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+ol.do li { padding-left: 2px; }
+.need { display: grid; gap: 4px; font-size: 14px; }
+.need .it { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed var(--grid); padding: 3px 0; }
+.need .it span:last-child { font-variant-numeric: tabular-nums; color: var(--ink2); white-space: nowrap; }
+.need .sum { font-weight: 700; border-bottom: 0; }
+.checks { display: grid; gap: 6px; margin-top: 4px; }
+.checks label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.checks input { margin-top: 4px; width: 16px; height: 16px; flex: none; }
+.note { background: color-mix(in srgb, var(--warn) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); border-radius: 8px; padding: 8px 10px; font-size: 14px; margin-top: 12px; }
+.note.info { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+.navbtns { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; background: var(--chip); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.figure { background: var(--bg); border-radius: 10px; padding: 10px; border: 1px solid var(--border); }
+.figure figcaption { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.figure { margin: 0; }
+
+/* Auswertung */
+.eval { display: grid; gap: 6px; }
+.q { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--grid); font-size: 14px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.seg label { padding: 4px 10px; cursor: pointer; font-size: 13px; border-left: 1px solid var(--border); }
+.seg label:first-child { border-left: 0; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg input:checked + span { font-weight: 700; }
+.seg label:has(input:checked) { background: var(--chip); }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.verdict { border-radius: 10px; padding: 12px 14px; margin-top: 12px; border: 1px solid var(--border); }
+.verdict.go { background: color-mix(in srgb, var(--good) 12%, var(--surface)); border-color: color-mix(in srgb, var(--good) 40%, transparent); }
+.verdict.stop { background: color-mix(in srgb, var(--crit) 10%, var(--surface)); border-color: color-mix(in srgb, var(--crit) 40%, transparent); }
+.verdict.wait { background: var(--bg); }
+.verdict h3 { margin-bottom: 4px; color: var(--ink); }
+textarea { width: 100%; min-height: 120px; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; background: var(--bg); color: var(--ink); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
+input[type="number"] { width: 6em; font: inherit; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Schachbrett Bauplan</h1>
+    <p class="sub">Einsteiger-Variante aus <code>nachbau-einsteiger.md</code>. Erst ein Magnettest für rund 95 €, dann der Rest. Werte mit (P) sind Vorschläge, nichts ist gemessen.</p>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Ansicht">
+    <button role="tab" id="tab-ablauf" aria-controls="view-ablauf" aria-selected="true">So funktioniert ein Zug</button>
+    <button role="tab" id="tab-bauen" aria-controls="view-bauen" aria-selected="false">Schritt für Schritt bauen</button>
+  </div>
+</header>
+
+<!-- ============================================================ Ablauf -->
+<section id="view-ablauf" role="tabpanel" aria-labelledby="tab-ablauf">
+  <div class="grid2">
+    <div class="panel">
+      <div class="svgbox"><svg id="board" viewBox="0 0 520 470" role="img" aria-label="Draufsicht auf Brett und Portal"></svg></div>
+      <div class="row small" style="margin-top:8px">
+        <span class="pill" id="pMag">Magnet aus</span>
+        <span class="pill mono" id="pIn">IN1 0 · IN2 0</span>
+        <span class="pill mono" id="pPos">Schlitten x 0 · y 0 mm</span>
+        <span class="pill mono" id="pMot">Motor A 0 · B 0 Schritte</span>
+      </div>
+      <div class="svgbox" style="margin-top:10px"><svg id="timeline" viewBox="0 0 520 74" role="img" aria-label="Signale IN1 und IN2 am DRV8871 über alle Schritte"></svg></div>
+    </div>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between">
+        <h2 id="aTitle">Schritt</h2>
+        <div class="row">
+          <button id="aPrev" aria-label="Schritt zurück">Zurück</button>
+          <button id="aPlay" class="primary">Abspielen</button>
+          <button id="aNext" aria-label="Nächster Schritt">Weiter</button>
+        </div>
+      </div>
+      <p class="explain" id="aText"></p>
+      <h3>Wer gerade arbeitet</h3>
+      <div class="chain" id="chain"></div>
+      <h3>Alle Schritte</h3>
+      <ol class="steplist" id="aList"></ol>
+      <p class="small muted" style="margin-top:10px">Schematisch, Maßstab der Figuren stimmt (Ø 24 mm auf 50-mm-Feldern). Schrittzahlen gerechnet mit GT2-Riemen, 20 Zähne, 200 Vollschritte und 16 Mikroschritte: 80 Schritte je mm. H-Bot: Motor A = Δx + Δy, Motor B = Δx − Δy.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ Bauen -->
+<section id="view-bauen" role="tabpanel" aria-labelledby="tab-bauen" hidden>
+  <div class="build">
+    <nav class="panel nav" aria-label="Bauschritte" id="bnav"></nav>
+    <article class="panel card" id="bcard"></article>
+  </div>
+</section>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('sb-' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('sb-' + k, JSON.stringify(v)); } catch (e) { /* ohne Speicher weiter */ } }
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ------------------------------------------------------------ Tabs */
+const tabs = { ablauf: $('#tab-ablauf'), bauen: $('#tab-bauen') };
+function showTab(name) {
+  for (const [k, b] of Object.entries(tabs)) {
+    const on = k === name;
+    b.setAttribute('aria-selected', on);
+    document.getElementById('view-' + k).hidden = !on;
+  }
+  if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+  if (name !== 'ablauf') stopPlay();
+}
+tabs.ablauf.onclick = () => showTab('ablauf');
+tabs.bauen.onclick = () => showTab('bauen');
+window.addEventListener('hashchange', () => showTab(location.hash === '#bauen' ? 'bauen' : 'ablauf'));
+
+/* ============================================================ ABLAUF */
+const S = 40;                        // px je Feld
+const OX = 90, OY = 70;              // Ursprung: linke obere Ecke von a8
+const px = x => OX + x * S;          // Brettkoordinaten in Feldern, a1-Ecke = (0,0)
+const py = y => OY + (8 - y) * S;
+const R = 0.24 * S;                  // Figurradius 12 mm bei 50-mm-Feld
+const MM = 50;                       // mm je Feld
+
+const names = { K: 'K', Q: 'D', R: 'T', B: 'L', N: 'S', P: 'B' };
+function startPieces() {
+  const back = ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'], p = [];
+  for (let f = 0; f < 8; f++) {
+    p.push({ id: 'w' + f, c: 'w', t: back[f], x: f + .5, y: .5 });
+    p.push({ id: 'wp' + f, c: 'w', t: 'P', x: f + .5, y: 1.5 });
+    p.push({ id: 'b' + f, c: 'b', t: back[f], x: f + .5, y: 7.5 });
+    p.push({ id: 'bp' + f, c: 'b', t: 'P', x: f + .5, y: 6.5 });
+  }
+  return p;
+}
+const HOME = { x: -0.5, y: -0.5 };
+
+/* Schritte: path = Fahrweg des Schlittens, carry = mitgenommene Figur, hand = Zug von Hand */
+const STEPS = [
+  { t: 'Grundstellung', blocks: ['pi'], in1: 0, in2: 0,
+    x: 'Das Brett ist eingeschaltet. Der Schlitten parkt in der Home-Ecke links unten außerhalb des Spielfelds. Nur dort dürfen die Sensoren lesen, weil der Elektromagnet sie sonst blendet.' },
+  { t: 'Du ziehst e2-e4', hand: { id: 'wp4', to: { x: 4.5, y: 3.5 } }, blocks: ['sens', 'mcp'], in1: 0, in2: 0,
+    x: 'Du schiebst den Bauern von Hand. Die 64 Hall-Sensoren melden: e2 frei, e4 besetzt. Die MCP23017-Module geben das über I²C an den Pi weiter.' },
+  { t: 'Pi erkennt den Zug', blocks: ['pi'], in1: 0, in2: 0,
+    x: 'Erst wenn die Belegung etwa 300 bis 500 ms (P) ruhig ist, bildet der Pi die Differenz zur letzten Stellung: e2 weg, e4 neu. Mit python-chess geprüft: e2e4 ist legal.' },
+  { t: 'Engine antwortet Sb8-c6', blocks: ['pi'], in1: 0, in2: 0, showPath: true,
+    x: 'Die Engine auf dem Pi (Maia oder Stockfish) rechnet und spielt Springer b8 nach c6. Der Pi plant den Weg nur über die Linien zwischen den Feldern, gestrichelt eingezeichnet. Dort ist jede stehende Figur genau ein halbes Feld (25 mm) entfernt.' },
+  { t: 'Leerfahrt unter b8', path: [HOME, { x: 0, y: 0 }, { x: 0, y: 7 }, { x: 1, y: 7 }, { x: 1.5, y: 7.5 }], blocks: ['pi', 'skr', 'mot'], in1: 0, in2: 0, showPath: true,
+    x: 'Der Pi schickt G-Code an Klipper auf dem SKR Mini E3. Beide Motoren drehen, der Schlitten fährt ohne Strom am Magneten über die Linien unter den Springer. Auch leer auf den Linien, denn mit Magnet in der Figur zieht der Eisenkern auch stromlos.' },
+  { t: 'Magnet an', blocks: ['pi', 'skr', 'drv', 'mag'], in1: 1, in2: 0, grab: 'b1', showPath: true,
+    x: 'Klipper setzt IN1 auf 1 und IN2 auf 0. Der DRV8871 schaltet 12 V vorwärts auf die Spule. Die Figur wird durch Glas und Sensorlage angezogen.' },
+  { t: 'Fahrt mit Figur', path: [{ x: 1.5, y: 7.5 }, { x: 2, y: 7 }, { x: 2, y: 6 }, { x: 2.5, y: 5.5 }], carry: 'b1', blocks: ['skr', 'mot', 'drv', 'mag'], in1: 1, in2: 0, showPath: true,
+    x: 'Diagonal in die Ecke zwischen b8, c8, b7 und c7, dann auf der Linie zwischen b- und c-Linie nach unten, zuletzt diagonal in die Mitte von c6. Bei 80 mm/s (Schätzung) etwa 1,5 s.' },
+  { t: 'Loslassen mit Gegenpuls', blocks: ['skr', 'drv', 'mag'], in1: 0, in2: 1, release: 'b1',
+    x: 'IN1 auf 0, IN2 kurz auf 1: rund 50 ms (P) Gegenfeld, dann beide 0. Bei Stahl im Fuß reicht einfaches Ausschalten. Bei Magnet im Fuß löst erst der Gegenpuls die Figur vom Eisenkern. Ob das klappt, prüft der Magnettest.' },
+  { t: 'Zurück in die Home-Ecke', path: [{ x: 2.5, y: 5.5 }, { x: 2, y: 5 }, { x: 2, y: 0 }, { x: 0, y: 0 }, HOME], blocks: ['skr', 'mot'], in1: 0, in2: 0,
+    x: 'Wieder nur über Linien, Magnet aus. Erst in der Home-Ecke sind die Sensoren wieder verlässlich.' },
+  { t: 'Selbstprüfung', blocks: ['sens', 'mcp', 'pi'], in1: 0, in2: 0, done: true,
+    x: 'Der Pi liest alle 64 Felder und vergleicht mit der erwarteten Stellung. Stimmt sie, bist du dran. Stimmt sie nicht, hat das Portal Schritte verloren oder eine Figur ist liegen geblieben: anhalten statt blind weiterfahren.' }
+];
+
+const BLOCKS = [
+  ['pi', 'Raspberry Pi 5', 'Engine, Zugerkennung, Python'],
+  ['skr', 'SKR Mini E3 V3', 'Klipper, per USB am Pi'],
+  ['mot', '2 × NEMA 17', 'über TMC2209 auf dem SKR'],
+  ['drv', 'DRV8871', 'H-Brücke, IN1/IN2 vom SKR'],
+  ['mag', 'Elektromagnet', '12 V, auf dem Schlitten'],
+  ['sens', '64 × Hall', 'unter dem Glas'],
+  ['mcp', '4 × MCP23017', 'I²C zum Pi']
+];
+$('#chain').innerHTML = BLOCKS.map(b => `<div class="blk" id="blk-${b[0]}"><b>${b[1]}</b>${b[2]}</div>`).join('');
+
+let pieces, car, cur = 0, anim = null, playing = false, carried = null;
+function stateAt(i) {
+  // Stellung, wie sie zu Beginn von Schritt i aussieht
+  pieces = startPieces(); car = { ...HOME }; carried = null;
+  for (let k = 0; k < i; k++) applyEnd(STEPS[k]);
+}
+function applyEnd(st) {
+  if (st.hand) { const p = pieces.find(q => q.id === st.hand.id); p.x = st.hand.to.x; p.y = st.hand.to.y; }
+  if (st.grab) carried = st.grab;
+  if (st.path) { const e = st.path[st.path.length - 1]; car = { ...e }; }
+  if (st.carry || carried) { const p = pieces.find(q => q.id === (st.carry || carried)); if (p && carried) { p.x = car.x; p.y = car.y; } }
+  if (st.release) carried = null;
+}
+
+function drawBoard(showPath) {
+  const svg = $('#board');
+  let o = '';
+  // Rahmen und Profile (schematisch)
+  const fx0 = px(-1.5), fx1 = px(9.5), fy0 = py(9.1), fy1 = py(-1.2);
+  o += `<rect x="${fx0}" y="${fy0}" width="${fx1 - fx0}" height="${fy1 - fy0}" fill="none" stroke="var(--alu)" stroke-width="7" rx="2"/>`;
+  // Parkspuren
+  for (const lx of [-0.9, 8.1]) for (let r = 0; r < 8; r++)
+    o += `<rect x="${px(lx)}" y="${py(r + 1)}" width="${0.8 * S}" height="${S}" fill="var(--lane)" stroke="var(--grid)" stroke-width="1"/>`;
+  // Felder
+  for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++)
+    o += `<rect x="${px(f)}" y="${py(r + 1)}" width="${S}" height="${S}" fill="${(f + r) % 2 ? 'var(--sqL)' : 'var(--sqD)'}"/>`;
+  o += `<rect x="${px(0)}" y="${py(8)}" width="${8 * S}" height="${8 * S}" fill="none" stroke="var(--pwS)" stroke-width="1.2"/>`;
+  for (let f = 0; f < 8; f++) o += `<text x="${px(f + .5)}" y="${py(-0.32)}" font-size="11" text-anchor="middle" fill="var(--ink2)">${'abcdefgh'[f]}</text>`;
+  for (let r = 0; r < 8; r++) o += `<text x="${px(-1.15)}" y="${py(r + .5) + 4}" font-size="11" text-anchor="middle" fill="var(--ink2)">${r + 1}</text>`;
+  o += `<text x="${px(-0.5)}" y="${py(8.35)}" font-size="9" text-anchor="middle" fill="var(--muted)">Park</text><text x="${px(8.5)}" y="${py(8.35)}" font-size="9" text-anchor="middle" fill="var(--muted)">Park</text>`;
+  // Riemen wie im 3D-Modell: Schlitten -> Balkenende links -> Motor A -> Motor B -> Balkenende rechts -> Schlitten
+  const by = py(car.y), bx = px(car.x), mx0 = px(-1.25), mx1 = px(9.25), my = py(9.1) + 14;
+  o += `<polyline points="${bx - 8},${by - 4} ${mx0},${by - 4} ${mx0},${my} ${mx1},${my} ${mx1},${by + 4} ${bx + 8},${by + 4}" fill="none" stroke="var(--pwT)" stroke-width="1.6" opacity="0.7"/>`;
+  // Brücke (X-Profil) fährt in y
+  o += `<rect x="${px(-1.4)}" y="${by - 7}" width="${px(9.4) - px(-1.4)}" height="14" fill="var(--alu)" opacity="0.55" rx="2"/>`;
+  // Motoren hinten
+  for (const [x, l, c] of [[mx0, 'A', 'var(--s1)'], [mx1, 'B', 'var(--s2)']]) {
+    o += `<rect x="${x - 15}" y="${my - 15}" width="30" height="30" rx="4" fill="${c}"/><text x="${x}" y="${my + 5}" font-size="13" font-weight="700" text-anchor="middle" fill="#fff">${l}</text>`;
+  }
+  o += `<text x="${px(4)}" y="${py(9.1) - 8}" font-size="10" text-anchor="middle" fill="var(--muted)">hinten: zwei Motoren, ein Riemen (H-Bot)</text>`;
+  // Home-Ecke
+  o += `<circle cx="${px(HOME.x)}" cy="${py(HOME.y)}" r="5" fill="none" stroke="var(--muted)" stroke-dasharray="2 2"/>`;
+  o += `<text x="${px(HOME.x)}" y="${py(HOME.y) + 20}" font-size="9" text-anchor="middle" fill="var(--muted)">Home</text>`;
+  // Plan
+  if (showPath) {
+    const pts = [{ x: 1.5, y: 7.5 }, { x: 2, y: 7 }, { x: 2, y: 6 }, { x: 2.5, y: 5.5 }];
+    o += `<polyline points="${pts.map(p => px(p.x) + ',' + py(p.y)).join(' ')}" fill="none" stroke="var(--s2)" stroke-width="2.5" stroke-dasharray="6 4"/>`;
+    o += `<circle cx="${px(2.5)}" cy="${py(5.5)}" r="${R}" fill="none" stroke="var(--s2)" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+  }
+  // Figuren
+  for (const p of pieces) {
+    const w = p.c === 'w', lift = p.id === carried;
+    o += `<g><circle cx="${px(p.x)}" cy="${py(p.y)}" r="${R}" fill="${w ? 'var(--pw)' : 'var(--pb)'}" stroke="${lift ? 'var(--good)' : (w ? 'var(--pwS)' : 'var(--pbS)')}" stroke-width="${lift ? 3 : 1.2}"/>`;
+    o += `<text x="${px(p.x)}" y="${py(p.y) + 4}" font-size="11" font-weight="700" text-anchor="middle" fill="${w ? 'var(--pwT)' : 'var(--pbT)'}">${names[p.t]}</text></g>`;
+  }
+  // Schlitten mit Magnet (liegt unter dem Glas, hier halbtransparent)
+  const on = STEPS[cur].in1 === 1 || STEPS[cur].in2 === 1;
+  const rev = STEPS[cur].in2 === 1;
+  o += `<rect x="${bx - 14}" y="${by - 14}" width="28" height="28" rx="5" fill="none" stroke="var(--ink)" stroke-width="1.6"/>`;
+  o += `<circle cx="${bx}" cy="${by}" r="${0.25 * S}" fill="${on ? (rev ? 'var(--s2)' : 'var(--good)') : 'var(--copper)'}" opacity="${on ? 0.55 : 0.35}" stroke="var(--copper)" stroke-width="1.5"/>`;
+  svg.innerHTML = o;
+}
+
+function drawTimeline() {
+  const W = 520, x0 = 40, w = (W - x0 - 8) / STEPS.length;
+  let o = `<text x="0" y="24" font-size="11" fill="var(--ink2)">IN1</text><text x="0" y="56" font-size="11" fill="var(--ink2)">IN2</text>`;
+  o += `<rect x="${x0 + cur * w}" y="2" width="${w}" height="70" fill="var(--chip)"/>`;
+  for (const [key, yb, col] of [['in1', 30, 'var(--good)'], ['in2', 62, 'var(--s2)']]) {
+    let d = '';
+    STEPS.forEach((s, i) => { const y = s[key] ? yb - 18 : yb; d += `${i ? 'L' : 'M'}${x0 + i * w},${y} L${x0 + (i + 1) * w},${y} `; });
+    o += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2"/>`;
+  }
+  STEPS.forEach((s, i) => o += `<text x="${x0 + i * w + w / 2}" y="72" font-size="9" text-anchor="middle" fill="var(--muted)">${i + 1}</text>`);
+  $('#timeline').innerHTML = o;
+}
+
+function info() {
+  const st = STEPS[cur];
+  $('#aTitle').textContent = `${cur + 1}. ${st.t}`;
+  $('#aText').textContent = st.x;
+  for (const b of BLOCKS) document.getElementById('blk-' + b[0]).classList.toggle('act', st.blocks.includes(b[0]));
+  const on = st.in1 || st.in2;
+  const pm = $('#pMag');
+  pm.textContent = st.in2 ? 'Gegenpuls' : (st.in1 ? 'Magnet an' : 'Magnet aus');
+  pm.className = 'pill ' + (st.in2 ? 'rev' : (on ? 'on' : ''));
+  $('#pIn').textContent = `IN1 ${st.in1} · IN2 ${st.in2}`;
+  // Motorschritte für diesen Schritt
+  let A = 0, B = 0;
+  if (st.path) for (let k = 1; k < st.path.length; k++) {
+    const dx = (st.path[k].x - st.path[k - 1].x) * MM, dy = (st.path[k].y - st.path[k - 1].y) * MM;
+    A += Math.abs(dx + dy) * 80; B += Math.abs(dx - dy) * 80;
+  }
+  $('#pMot').textContent = st.path ? `Motor A ${Math.round(A)} · B ${Math.round(B)} Schritte` : 'Motoren stehen';
+  document.querySelectorAll('#aList button').forEach((b, i) => { if (i === cur) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+  $('#aPrev').disabled = cur === 0;
+  $('#aNext').disabled = cur === STEPS.length - 1 && !playing;
+}
+function posPill() { $('#pPos').textContent = `Schlitten x ${Math.round((car.x - HOME.x) * MM)} · y ${Math.round((car.y - HOME.y) * MM)} mm ab Home`; }
+
+$('#aList').innerHTML = STEPS.map((s, i) => `<li><button data-i="${i}"><span class="n">${i + 1}</span><span>${esc(s.t)}</span></button></li>`).join('');
+$('#aList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { stopPlay(); go(+b.dataset.i, false); } });
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function go(i, animate) {
+  cancelAnimationFrame(anim);
+  cur = Math.max(0, Math.min(STEPS.length - 1, i));
+  stateAt(cur);
+  const st = STEPS[cur];
+  info();
+  if (!animate || reduce || !(st.path || st.hand)) {
+    applyEnd(st); drawBoard(st.showPath); drawTimeline(); posPill();
+    if (playing) setTimeout(() => playing && next(), reduce ? 1800 : 2600);
+    return;
+  }
+  // Animation
+  const segs = [];
+  if (st.path) for (let k = 1; k < st.path.length; k++) segs.push([st.path[k - 1], st.path[k]]);
+  const hp = st.hand ? pieces.find(q => q.id === st.hand.id) : null, h0 = hp ? { x: hp.x, y: hp.y } : null;
+  const len = st.path ? segs.reduce((a, [p, q]) => a + Math.hypot(q.x - p.x, q.y - p.y), 0) : 2;
+  const dur = Math.max(900, len * 420);
+  const t0 = performance.now();
+  const carryId = st.carry;
+  if (carryId) carried = carryId;
+  drawTimeline();
+  const step = now => {
+    let u = Math.min(1, (now - t0) / dur);
+    const e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    if (st.path) {
+      let d = e * len;
+      for (const [p, q] of segs) {
+        const l = Math.hypot(q.x - p.x, q.y - p.y);
+        if (d <= l || q === segs[segs.length - 1][1]) { const f = l ? Math.min(1, d / l) : 1; car = { x: p.x + (q.x - p.x) * f, y: p.y + (q.y - p.y) * f }; break; }
+        d -= l;
+      }
+      if (carryId) { const p = pieces.find(q => q.id === carryId); p.x = car.x; p.y = car.y; }
+    }
+    if (hp) { hp.x = h0.x + (st.hand.to.x - h0.x) * e; hp.y = h0.y + (st.hand.to.y - h0.y) * e; }
+    drawBoard(st.showPath); posPill();
+    if (u < 1) anim = requestAnimationFrame(step);
+    else if (playing) setTimeout(() => playing && next(), 900);
+  };
+  anim = requestAnimationFrame(step);
+}
+function next() { if (cur < STEPS.length - 1) go(cur + 1, true); else stopPlay(); }
+function stopPlay() { playing = false; $('#aPlay').textContent = 'Abspielen'; $('#aNext').disabled = cur === STEPS.length - 1; }
+$('#aNext').onclick = () => { stopPlay(); next(); };
+$('#aPrev').onclick = () => { stopPlay(); go(cur - 1, false); };
+$('#aPlay').onclick = () => {
+  if (playing) { stopPlay(); return; }
+  playing = true; $('#aPlay').textContent = 'Anhalten';
+  if (cur >= STEPS.length - 1) go(0, false); else next();
+};
+
+/* ============================================================ BAUEN */
+const AZ = id => 'https://www.amazon.de/dp/' + id;
+const ITEMS = {
+  E05: ['Elektromagnet P25/20, 12 V', 10, AZ('B0CR768H3H')],
+  E02: ['H-Brücke DRV8871', 7, AZ('B08CN84DZP')],
+  E03: ['Steckernetzteil 12 V / 5 A', 15, AZ('B07JMRXCXC')],
+  E04: ['Hohlbuchse auf Schraubklemme', 3, AZ('B07D61PZ91')],
+  B05: ['Neodym-Scheiben 10 × 3 mm, 50 Stück', 11, AZ('B087X2Z32M')],
+  B04: ['Unterlegscheiben Stahl verzinkt 6,4 × 12,5, 100 Stück', 5, AZ('B003A6FR2C')],
+  B03: ['PTFE-Folienband 0,13 × 25 mm', 11, AZ('B0F8NSP45V')],
+  T01: ['Acrylglas 4 mm, 500 × 500 mm', 15, AZ('B09QCVH3D6')],
+  T02: ['Jumperkabel-Set (auch Buchse-Buchse), 120 Stück', 10, AZ('B01EV70C78')],
+  S01: ['Hall-Schalter A3144, 20 Stück', 8, AZ('B0B56QVHKN')],
+  W07: ['Multimeter UNI-T UT139C', 55, AZ('B08FCD7R9P')],
+  W11: ['Digitaler Messschieber 150 mm', 15, AZ('B0F84DMW8P')],
+  W13: ['Feinschraubendreher Wera 2035/6 B', 25, AZ('B0001P18PK')],
+  W08: ['Abisolierzange Jokari Secura 2K', 20, AZ('B003U3RUP2')],
+  W09: ['Seitenschneider Knipex 78 03 125', 23, AZ('B0018NJO2I')],
+  E01: ['BTT SKR Mini E3 V3.0 (ohne Display)', 53, AZ('B09LH727MT')],
+  E06: ['Schrittmotor 17HS08-1004S, 2 Stück', 28, AZ('B06XVM38YW')],
+  E07: ['Endschalter mit Kabel, 6 Stück', 9, AZ('B0F6Y2JC7G')],
+  E08: ['Schleppkette 10 × 10 mm, 1 m', 9, AZ('B099PCDPGC')],
+  E09: ['Silikonlitze 22 AWG, 6 Farben', 12, AZ('B07T4SYVYG')],
+  E10: ['XH-Steckerset vorgecrimpt', 12, AZ('B0CM315RFP')],
+  E11: ['WAGO 221, 20 Klemmen', 12, AZ('B0F22TG2G2')],
+  M01: ['2020-V-Slot-Profil, 4 Stück à 500 mm', 25, AZ('B09GK6VRQZ')],
+  M02: ['2020-V-Slot-Profil 500 mm, einzeln', 9, AZ('B07H3TCDB5')],
+  M03: ['POM-V-Slot-Rollen, 13 Stück', 15, AZ('B0BYZD145D')],
+  M04: ['Winkel 20 Stück mit Schrauben', 15, AZ('B0B1QGR831')],
+  M05: ['Nutensteine M3/M4/M5, 160 Stück', 12, AZ('B083V4K8ZM')],
+  M06: ['Zylinderschrauben-Sortiment', 15, AZ('B07N1DFBXJ')],
+  M07: ['Einschmelzmuttern M3, 100 Stück', 8, AZ('B0CSS4GD4Z')],
+  M08: ['GT2-Riemen 6 mm, 5 m', 8, AZ('B07D4GCYXW')],
+  M09: ['GT2-Riemenrad 20 Z, 5 Stück', 25, AZ('B0791DGG2C')],
+  M10: ['GT2-Umlenkrolle, 10 Stück', 12, AZ('B09Y8GQGZF')],
+  W01: ['Lötkolben Pinecil V2', 90, AZ('B09B3XGWJG')],
+  W02: ['Einschmelzspitzen für Pinecil', 10, AZ('B0GKV2BHM2')],
+  W03: ['Lötzinn bleifrei 0,6 mm', 10, AZ('B09H2KFZ71')],
+  W04: ['Flussmittelstift', 7, AZ('B01MSXQBMZ')],
+  W06: ['Dritte Hand mit Lupe', 23, AZ('B0CM9C9S4F')],
+  W12: ['Sechskant-Kugelkopf-Schlüssel', 20, AZ('B001JGBS3M')],
+  W14: ['Löt-Übungsbausatz Würfel', 12, AZ('B0855NYB25')],
+  S02: ['MCP23017-Modul mit DIP-Schalter, 4 Stück', 51, AZ('B0BTP8JY8G')],
+  S03: ['Hall-Schalter A3144, 3 weitere Packs', 24, AZ('B0B56QVHKN')],
+  B01: ['Floatglas 4 mm, 540 × 460 mm, Kanten geschliffen', 40, null],
+  B02: ['Schachbrettmotiv, Druck', 10, null],
+  B06: ['Filament, 1 Rolle', 20, null]
+};
+function needList(ids, title) {
+  let sum = 0;
+  const rows = ids.map(id => {
+    const [n, p, u] = ITEMS[id]; sum += p;
+    return `<div class="it"><span>${u ? `<a href="${u}" target="_blank" rel="noopener">${esc(n)}</a>` : esc(n)}</span><span>ca. ${p} €</span></div>`;
+  }).join('');
+  return `<h3>${title}</h3><div class="need">${rows}${ids.length > 1 ? `<div class="it sum"><span>Summe (Schätzung)</span><span>ca. ${sum} €</span></div>` : ''}</div>`;
+}
+
+/* ---------- Zeichnungen der Bauschritte ---------- */
+const T = (x, y, s, o = '') => `<text x="${x}" y="${y}" font-size="11" fill="var(--ink2)" ${o}>${s}</text>`;
+const DIM = (x1, y1, x2, y2, s) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--s2)" stroke-width="1"/><line x1="${x1 - 4}" y1="${y1}" x2="${x1 + 4}" y2="${y1}" stroke="var(--s2)"/><line x1="${x2 - 4}" y1="${y2}" x2="${x2 + 4}" y2="${y2}" stroke="var(--s2)"/>` + T(x2 + 8, (y1 + y2) / 2 + 4, s, 'fill="var(--s2)"');
+const SVG = {
+  tools: () => `<svg viewBox="0 0 460 150">
+    <rect x="20" y="30" width="80" height="100" rx="10" fill="var(--s2)" opacity=".85"/><rect x="32" y="42" width="56" height="30" rx="3" fill="var(--bg)"/>${T(38, 62, '12.03 V', 'class="mono" fill="var(--ink)"')}
+    <circle cx="60" cy="105" r="13" fill="var(--bg)"/>${T(28, 145, 'Multimeter')}
+    <rect x="140" y="70" width="170" height="16" rx="3" fill="var(--steel)"/><rect x="140" y="40" width="10" height="50" fill="var(--steel)"/><rect x="230" y="40" width="10" height="46" fill="var(--steel)"/><rect x="215" y="88" width="50" height="24" rx="3" fill="var(--ink2)"/>${T(160, 145, 'Messschieber')}
+    <rect x="350" y="40" width="14" height="60" rx="5" fill="var(--s1)"/><rect x="355" y="100" width="4" height="34" fill="var(--steel)"/><rect x="380" y="40" width="14" height="60" rx="5" fill="var(--s1)"/><rect x="385" y="100" width="4" height="26" fill="var(--steel)"/>${T(345, 145, 'Schraubendreher')}
+  </svg>`,
+  parts: () => `<svg viewBox="0 0 500 190">
+    <rect x="10" y="110" width="90" height="10" fill="var(--s1)" opacity=".8"/><rect x="33" y="60" width="44" height="50" fill="var(--s1)" opacity=".8"/><rect x="39" y="62" width="32" height="48" fill="var(--bg)"/>${T(10, 140, 'Schlitten (1×)')}
+    ${[0, 1, 2, 3].map(i => `<rect x="${125 + i * 22}" y="${66}" width="16" height="54" fill="var(--s3)" opacity=".8"/>`).join('')}${T(120, 140, 'Glasstützen (4×)')}
+    ${[0, 1, 2].map(i => `<rect x="${125 + i * 26}" y="${160 - i * 2}" width="20" height="${2 + i * 2}" fill="var(--s3)" opacity=".6"/>`).join('')}${T(120, 182, 'Distanzen 0,6/1/2 mm (je 4×)')}
+    <rect x="240" y="98" width="110" height="22" fill="var(--mech)" opacity=".7"/>${T(240, 140, 'Führungsleiste (1×)')}
+    ${[0, 1].map(i => `<g transform="translate(${370 + i * 48},0)"><rect x="0" y="108" width="36" height="12" fill="var(--pw)" stroke="var(--pwS)"/><path d="M4,108 L11,${70 - i * 9} L25,${70 - i * 9} L32,108Z" fill="var(--pw)" stroke="var(--pwS)"/><rect x="6" y="${58 - i * 9}" width="24" height="12" fill="var(--pw)" stroke="var(--pwS)"/></g>`).join('')}${T(368, 140, 'Figuren Stahl 30 mm')}${T(368, 154, 'und Magnet 36 mm (je 2×)')}
+  </svg>`,
+  figure: () => `<svg viewBox="0 0 470 210">
+    ${[['Stahl', 40, 'var(--steel)', 6], ['Magnet', 260, 'var(--copper)', 10]].map(([n, x, c, h]) => `
+      <path d="M${x},150 L${x},140 L${x + 20},140 L${x + 45},60 L${x + 115},60 L${x + 140},140 L${x + 160},140 L${x + 160},150 Z" fill="var(--pw)" stroke="var(--pwS)"/>
+      <rect x="${x + 80 - (n === 'Stahl' ? 50 : 40)}" y="${150 - h}" width="${n === 'Stahl' ? 100 : 80}" height="${h}" fill="${c}"/>
+      <rect x="${x}" y="150" width="160" height="3" fill="var(--s3)"/>
+      ${T(x + 40, 40, n === 'Stahl' ? 'Scheibe Ø 12,5 × 1,6' : 'Neodym Ø 10 × 3')}
+      ${n === 'Magnet' ? T(x + 62, 175, 'Südpol nach unten (P),', 'font-size="10"') + T(x + 62, 188, 'bei allen gleich', 'font-size="10"') : ''}`).join('')}
+    ${T(40, 175, 'unten bündig einkleben,')}${T(40, 188, 'grün: PTFE-Band 0,13 mm')}
+    ${T(180, 205, 'Fuß Ø 24 mm = größte erlaubte Figurenbreite', 'font-size="10" fill="var(--muted)"')}
+  </svg>`,
+  wiring: () => `<svg viewBox="0 0 560 352">
+    <rect x="10" y="20" width="110" height="50" rx="6" fill="var(--chip)" stroke="var(--border)"/>${T(20, 42, 'Netzteil 12 V')}${T(20, 58, 'Hohlstecker', 'font-size="10"')}
+    <rect x="150" y="25" width="70" height="40" rx="4" fill="var(--chip)" stroke="var(--border)"/>${T(158, 42, 'Buchse')}${T(158, 57, '+   −', 'font-size="12"')}
+    <line x1="120" y1="45" x2="150" y2="45" stroke="var(--ink2)" stroke-width="3"/>
+    <rect x="260" y="20" width="150" height="160" rx="6" fill="var(--s3)" opacity=".15" stroke="var(--s3)"/>${T(285, 40, 'DRV8871-Modul', 'font-weight="700" fill="var(--ink)"')}
+    ${T(270, 70, 'VM (+)')}${T(270, 92, 'GND')}${T(350, 70, 'OUT1')}${T(350, 92, 'OUT2')}${T(270, 130, 'IN1')}${T(270, 150, 'IN2')}${T(270, 170, 'GND')}
+    <path d="M168,58 L168,66 L268,66" fill="none" stroke="var(--crit)" stroke-width="2.5"/><path d="M200,58 L200,88 L268,88" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
+    <circle cx="490" cy="80" r="34" fill="var(--copper)" opacity=".75"/>${T(458, 132, 'Elektromagnet')}
+    <path d="M395,66 L460,66" stroke="var(--s1)" stroke-width="2.5"/><path d="M395,88 L460,88" stroke="var(--s1)" stroke-width="2.5"/>
+    <rect x="10" y="200" width="170" height="144" rx="6" fill="var(--chip)" stroke="var(--border)"/>${T(20, 218, 'Raspberry Pi 5', 'font-weight="700" fill="var(--ink)"')}
+    ${[['Pin 11 · GPIO17', 238], ['Pin 13 · GPIO27', 256], ['Pin 14 · GND', 274], ['Pin 2 · 5 V', 292], ['Pin 6 · GND', 310], ['Pin 15 · GPIO22', 328]].map(([n, y]) => T(20, y + 4, n)).join('')}
+    <path d="M180,238 L230,238 L230,126 L268,126" fill="none" stroke="var(--good)" stroke-width="2"/>
+    <path d="M180,256 L238,256 L238,146 L268,146" fill="none" stroke="var(--s2)" stroke-width="2"/>
+    <path d="M180,274 L246,274 L246,166 L268,166" fill="none" stroke="var(--ink)" stroke-width="2"/>
+    <rect x="410" y="210" width="100" height="56" rx="4" fill="var(--chip)" stroke="var(--border)"/>${T(420, 230, 'A3144, optional')}${T(428, 258, 'V   G   O', 'font-size="11"')}
+    <path d="M180,292 L432,292 L432,266" fill="none" stroke="var(--crit)" stroke-width="1.6" stroke-dasharray="4 2"/>
+    <path d="M180,310 L456,310 L456,266" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="4 2"/>
+    <path d="M180,328 L480,328 L480,266" fill="none" stroke="var(--s1)" stroke-width="1.6" stroke-dasharray="4 2"/>
+  </svg>`,
+  setup: () => `<svg viewBox="0 0 640 250">
+    <rect x="0" y="215" width="520" height="12" fill="var(--wood)"/>${T(8, 243, 'Tisch')}
+    <rect x="150" y="194" width="120" height="21" fill="var(--s1)" opacity=".75"/><rect x="180" y="150" width="60" height="44" fill="var(--s1)" opacity=".75"/>
+    <rect x="186" y="146" width="48" height="48" fill="var(--copper)"/>${T(158, 208, 'Schlitten', 'fill="#fff"')}
+    <rect x="290" y="195" width="160" height="20" fill="var(--mech)" opacity=".6"/>${T(300, 209, 'Führungsleiste', 'fill="#fff"')}
+    <rect x="40" y="112" width="34" height="103" fill="var(--s3)" opacity=".75"/><rect x="460" y="112" width="34" height="103" fill="var(--s3)" opacity=".75"/>
+    ${T(80, 170, 'Stütze 25,5 mm', 'font-size="10"')}
+    <rect x="20" y="104" width="490" height="8" fill="var(--glass)" stroke="var(--axis)"/>${T(24, 96, 'Acryl 4 mm, Raster darunter')}
+    <rect x="182" y="101" width="56" height="3" fill="var(--s3)"/>
+    <path d="M182,101 L182,92 L190,92 L198,40 L222,40 L230,92 L238,92 L238,101Z" fill="var(--pw)" stroke="var(--pwS)"/><rect x="185" y="97" width="50" height="4" fill="var(--steel)"/>
+    ${T(244, 60, 'Testfigur', 'font-size="10"')}
+    <line x1="520" y1="146" x2="540" y2="146" stroke="var(--s2)" stroke-dasharray="3 2"/><line x1="240" y1="146" x2="520" y2="146" stroke="var(--s2)" stroke-width=".6" stroke-dasharray="3 3"/>
+    ${DIM(540, 146, 540, 112, '2,5 mm Luft')}${T(548, 144, '(Sensorlage 1,0', 'font-size="10"')}${T(548, 156, '+ Luft 1,5)', 'font-size="10"')}
+    ${DIM(540, 112, 540, 101, '≈ 4,1 mm')}
+    ${T(300, 40, 'Polfläche bis Stahl ≈ 6,6 mm', 'font-weight="700" fill="var(--ink)"')}
+    ${T(300, 56, 'mit Distanzen 0,6 + 1 mm ≈ 8,2 mm', 'font-size="10"')}${T(300, 69, 'wie in aufbau.md', 'font-size="10"')}
+  </svg>`,
+  top: (neighbour) => `<svg viewBox="0 0 520 230">
+    ${[0, 1, 2, 3, 4].map(i => `<rect x="${60 + i * 80}" y="30" width="80" height="80" fill="${i % 2 ? 'var(--sqD)' : 'var(--sqL)'}"/><rect x="${60 + i * 80}" y="110" width="80" height="80" fill="${i % 2 ? 'var(--sqL)' : 'var(--sqD)'}"/>`).join('')}
+    <line x1="60" y1="110" x2="460" y2="110" stroke="var(--crit)" stroke-width="2.5" stroke-dasharray="7 4"/>${T(60, 215, 'Fahrlinie: Magnet fährt darunter von links nach rechts')}
+    <circle cx="${neighbour ? 140 : 100}" cy="110" r="19" fill="var(--pw)" stroke="var(--good)" stroke-width="3"/>
+    <path d="M${neighbour ? 165 : 125},110 l40,0" stroke="var(--good)" stroke-width="2" marker-end="url(#ar)"/>
+    ${neighbour ? `<circle cx="300" cy="70" r="19" fill="var(--pb)" stroke="var(--pbS)"/>${T(325, 64, 'Nachbar, 25 mm neben der Linie')}${T(325, 80, 'darf sich nicht bewegen', 'font-weight="700" fill="var(--ink)"')}
+      <line x1="300" y1="70" x2="300" y2="110" stroke="var(--s2)"/>${T(306, 96, '25 mm', 'fill="var(--s2)" font-size="10"')}` : ''}
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="var(--good)"/></marker></defs>
+  </svg>`,
+  gate: () => '',
+  frame: () => `<svg viewBox="0 0 460 300">
+    <rect x="40" y="30" width="380" height="240" fill="none" stroke="var(--alu)" stroke-width="16"/>
+    ${[[40, 30], [420, 30], [40, 270], [420, 270]].map(([x, y]) => `<rect x="${x - 12}" y="${y - 12}" width="24" height="24" fill="var(--mech)" opacity=".5"/>`).join('')}
+    <line x1="40" y1="30" x2="420" y2="270" stroke="var(--s2)" stroke-dasharray="5 4"/><line x1="420" y1="30" x2="40" y2="270" stroke="var(--s2)" stroke-dasharray="5 4"/>
+    ${T(150, 140, 'beide Diagonalen gleich lang?', 'font-weight="700" fill="var(--ink)"')}${T(150, 156, 'Unterschied unter 1 mm (P)')}
+    ${T(170, 22, 'Profil 500 mm (P)')}${T(170, 292, 'Profil 500 mm (P)')}
+  </svg>`,
+  belt: () => `<svg viewBox="0 0 460 300">
+    <rect x="40" y="30" width="380" height="240" fill="none" stroke="var(--alu)" stroke-width="10"/>
+    <rect x="40" y="150" width="380" height="14" fill="var(--alu)" opacity=".7"/>${T(300, 182, 'Brücke fährt vor und zurück')}
+    <rect x="215" y="143" width="30" height="28" rx="4" fill="none" stroke="var(--ink)" stroke-width="2"/><circle cx="230" cy="157" r="9" fill="var(--copper)" opacity=".6"/>
+    <polyline points="215,152 62,152 62,52 398,52 398,162 245,162" fill="none" stroke="var(--pwT)" stroke-width="2.5"/>
+    <rect x="47" y="37" width="30" height="30" rx="4" fill="var(--s1)"/>${T(56, 57, 'A', 'fill="#fff" font-weight="700"')}
+    <rect x="383" y="37" width="30" height="30" rx="4" fill="var(--s2)"/>${T(392, 57, 'B', 'fill="#fff" font-weight="700"')}
+    <circle cx="62" cy="152" r="6" fill="var(--steel)"/><circle cx="398" cy="162" r="6" fill="var(--steel)"/>
+    ${T(70, 140, 'Umlenkrolle am Brückenende')}${T(150, 84, 'ein Riemen, eine Ebene', 'font-weight="700" fill="var(--ink)"')}${T(150, 100, 'Führung wie im 3D-Modell')}
+  </svg>`,
+  skr: () => `<svg viewBox="0 0 520 230">
+    <rect x="10" y="80" width="100" height="60" rx="6" fill="var(--chip)" stroke="var(--border)"/>${T(22, 105, 'Raspberry')}${T(22, 121, 'Pi 5')}
+    <rect x="180" y="40" width="160" height="150" rx="6" fill="var(--s1)" opacity=".15" stroke="var(--s1)"/>${T(200, 62, 'SKR Mini E3 V3', 'font-weight="700" fill="var(--ink)"')}${T(200, 80, 'Klipper', 'font-size="10"')}
+    <line x1="110" y1="110" x2="180" y2="110" stroke="var(--ink2)" stroke-width="3"/>${T(122, 102, 'USB', 'font-size="10"')}
+    ${[['Motor A', 50], ['Motor B', 85], ['Endschalter X, Y', 120], ['DRV8871 IN1/IN2', 155]].map(([n, y]) => `<line x1="340" y1="${y}" x2="380" y2="${y}" stroke="var(--ink2)" stroke-width="2"/><rect x="380" y="${y - 13}" width="130" height="26" rx="4" fill="var(--chip)" stroke="var(--border)"/>${T(390, y + 4, n)}`).join('')}
+    <rect x="180" y="200" width="160" height="24" rx="4" fill="var(--chip)" stroke="var(--border)"/>${T(190, 216, '12 V Netzteil an Schraubklemme')}<line x1="260" y1="190" x2="260" y2="200" stroke="var(--crit)" stroke-width="2"/>
+  </svg>`,
+  solder: () => `<svg viewBox="0 0 460 170">
+    ${[['gut', 80, 'M40,120 Q80,60 120,120', 'var(--good)'], ['zu wenig', 230, 'M200,120 Q230,104 260,120', 'var(--warn)'], ['Kugel', 380, 'M345,120 C330,70 430,70 415,120', 'var(--crit)']].map(([n, x, d, c]) => `
+      <rect x="${x - 50}" y="120" width="100" height="8" fill="var(--s3)" opacity=".5"/><rect x="${x - 3}" y="40" width="6" height="90" fill="var(--steel)"/>
+      <path d="${d}" fill="var(--steel)" opacity=".9"/>${T(x - 20, 152, n, `font-weight="700" fill="${c}"`)}`).join('')}
+    ${T(20, 20, 'Lötstelle im Schnitt: glänzender Kegel, Draht und Pad gleich heiß', 'font-size="12"')}
+  </svg>`,
+  glass: () => `<svg viewBox="0 0 460 200">
+    <rect x="30" y="40" width="400" height="120" fill="var(--glass)" stroke="var(--axis)"/>
+    ${[...Array(8)].map((_, i) => [...Array(8)].map((_, j) => `<rect x="${105 + i * 31.25}" y="${52 + j * 12}" width="31.25" height="12" fill="${(i + j) % 2 ? 'var(--sqD)' : 'var(--sqL)'}" opacity=".8"/>`).join('')).join('')}
+    ${DIM(30, 175, 430, 175, '')}${T(170, 194, '540 mm (P), deckt die Parkspuren ab')}
+    ${T(36, 34, 'Floatglas 4 mm, Kanten geschliffen, Motiv darunter')}
+  </svg>`,
+  sensor: () => `<svg viewBox="0 0 460 170">
+    <rect x="20" y="40" width="420" height="10" fill="var(--glass)" stroke="var(--axis)"/>${T(24, 34, 'Glas')}
+    <rect x="20" y="52" width="420" height="6" fill="var(--s3)" opacity=".6"/>${T(24, 74, 'Sensorlage ca. 1 mm, Hall-Sensor unter jeder Feldmitte')}
+    ${[0, 1, 2, 3, 4].map(i => `<rect x="${60 + i * 80}" y="52" width="10" height="6" fill="var(--ink)"/>`).join('')}
+    <rect x="220" y="92" width="40" height="40" fill="var(--copper)" opacity=".7"/>${T(270, 116, 'Magnet blendet die Sensoren über ihm')}
+    ${T(24, 158, 'Deshalb lesen die Sensoren nur, wenn der Schlitten in der Home-Ecke parkt.', 'font-size="12"')}
+  </svg>`
+};
+
+/* ---------- Bauschritte ---------- */
+const PHASES = [
+  { id: 'p0', t: '0 · Vorbereiten', steps: [
+    { id: 'werkzeug', t: 'Werkzeug für den Test', time: '15 min bestellen', fig: 'tools',
+      do: ['Für den Magnettest brauchst du drei Werkzeuge: Multimeter, Messschieber, kleinen Schlitzschraubendreher.', 'Sekundenkleber und Klebeband hast du vermutlich im Haus.', 'Lötkolben noch nicht kaufen. Nur falls am DRV8871-Modul die Schraubklemmen fehlen, brauchst du ihn schon jetzt (6 Lötstellen).'],
+      need: [['W07', 'W11', 'W13'], 'Werkzeug (bleibt dir erhalten)'],
+      check: ['Multimeter, Messschieber, Schraubendreher bestellt'] },
+    { id: 'loeten', t: 'Löten üben (optional)', time: '1 bis 2 h', fig: 'solder',
+      do: ['Nur nötig, wenn das DRV8871-Modul ohne Klemmen kommt oder du später Weg B (Sensoren selbst löten) gehst.', 'Lötspitze auf etwa 350 °C (bleifreies Zinn), Spitze verzinnen.', 'Pad und Draht 1 bis 2 s gleichzeitig erhitzen, dann Zinn an die Stelle geben, nicht an die Spitze.', 'Ziel: glänzender Kegel. Kugel oder matter Klecks heißt: zu kalt oder zu wenig Flussmittel.'],
+      need: [['W14', 'W01', 'W03', 'W04'], 'Für die Übung'],
+      check: ['Übungsbausatz fertig und funktioniert'] }
+  ]},
+  { id: 'p1', t: '1 · Magnettest', steps: [
+    { id: 'kauf1', t: 'Testteile bestellen', time: 'ca. 95 €', fig: null,
+      do: ['Nur diese Teile bestellen, sonst nichts. Fast alles davon wird später im Brett wiederverwendet. Nur die Acrylplatte ist reines Testmaterial.', 'Bei Netzteil und Hohlbuchse auf das gleiche Steckermaß achten (5,5 × 2,1 oder 5,5 × 2,5 mm).', 'Die Hall-Sensoren sind optional, kosten aber nur 8 € und klären, ob die Zugerkennung mit Magneten in den Figuren funktioniert.'],
+      need: [['E05', 'E02', 'E03', 'E04', 'B05', 'B04', 'B03', 'T01', 'T02', 'S01'], 'Testteile'],
+      check: ['Alles bestellt', 'Alles geliefert'] },
+    { id: 'messen', t: 'Kaufteile nachmessen', time: '15 min', fig: null,
+      do: ['Mit dem Messschieber messen: Elektromagnet (Durchmesser, Höhe), Unterlegscheibe (Durchmesser, Dicke), Neodym-Scheibe.', 'Vorgabe in den Druckdateien: Magnet Ø 25 × 20, Scheibe Ø 12,5 × 1,6, Neodym Ø 10 × 3 mm.', 'Weicht etwas mehr als 0,3 mm ab: Wert oben in <code>magnettest/build_stl.py</code> ändern und neu erzeugen, oder mir die Werte sagen.', 'Scheibe mit einem Neodym-Magneten prüfen: Sie muss kräftig haften. Edelstahl haftet kaum.'],
+      need: null, check: ['Maße passen zu den Druckdateien', 'Scheibe ist magnetisch'] },
+    { id: 'druck', t: 'Testteile drucken', time: 'ca. 4 bis 5 h Druck (Schätzung)', fig: 'parts',
+      do: ['Dateien aus <code>ideen/schachbrett/magnettest/stl/</code> in Bambu Studio laden. Die Zahl im Namen sagt, wie oft du druckst (<code>_4x</code> = vier Stück).', 'PLA, 0,2 mm Schichthöhe, 3 Wände, 15 % Füllung (P). Figuren mit der Tasche nach unten drucken, ohne Stützen.', 'Schlitten: Tasche zeigt nach oben, Kabelkanal liegt unten.', 'Nach dem Druck: Elektromagnet in den Schlitten stecken. Er soll ohne Gewalt hineingehen und 3 mm oben herausschauen.'],
+      need: [['B06'], 'Material'],
+      check: ['Schlitten, 4 Stützen, 12 Distanzen, Leiste gedruckt', '2 Stahl- und 2 Magnetfiguren gedruckt', 'Magnet sitzt im Schlitten'] },
+    { id: 'kleben', t: 'Figuren bestücken', time: '30 min', fig: 'figure',
+      do: ['Stahlfiguren: Unterlegscheibe mit einem Tropfen Sekundenkleber bündig in die Tasche.', 'Magnetfiguren: Alle Neodym-Scheiben erst zu einem Stapel zusammensetzen. Die Unterseite des Stapels mit Filzstift markieren. Dann einzeln abziehen, markierte Seite jeweils nach unten einkleben. So zeigen alle Magnete gleich herum.', 'PTFE-Band über den ganzen Fuß kleben, rund ausschneiden.', 'Magnete nicht in Kinderhände: verschluckt sind sie gefährlich.'],
+      need: null, check: ['Beide Magnetfiguren gleich gepolt (stoßen sich unten ab)', 'PTFE-Band glatt, ohne Blasen'] },
+    { id: 'verkabeln', t: 'Verkabeln', time: '30 min', fig: 'wiring',
+      do: ['Netzteil bleibt ausgesteckt, Pi bleibt aus.', 'Hohlbuchse: rot (+) an VM, schwarz (−) an GND der Leistungsseite des DRV8871. Beschriftung auf deinem Modul ablesen.', 'Elektromagnet an OUT1 und OUT2. Die Richtung ist zunächst egal.', 'Pi mit Jumperkabeln: Pin 11 (GPIO17) an IN1, Pin 13 (GPIO27) an IN2, Pin 14 (GND) an GND des Moduls. Die Masse muss verbunden sein, sonst schaltet nichts.', 'Netzteil einstecken. Multimeter auf V Gleichspannung: zwischen VM und GND müssen etwa 12 V stehen, Plus an VM.', 'Hall-Sensor (optional): Versorgung an Pin 2 (5 V), GND an Pin 6, Ausgang an Pin 15 (GPIO22). Bei den meisten A3144 liegen von der beschrifteten Seite gesehen links Versorgung, Mitte GND, rechts Ausgang. Vor dem Anschließen mit dem Datenblatt deines Angebots abgleichen.'],
+      need: null, note: 'Die Pi-Pinnummern sind die der normalen 40-poligen Stiftleiste. Laut TI-Datenblatt erkennt der DRV8871 schon 1,5 V als "an", die 3,3 V vom Pi reichen also.',
+      check: ['12 V an VM gemessen, Polung richtig', 'Pi-Masse mit Modul-Masse verbunden'] },
+    { id: 'software', t: 'Testprogramm starten', time: '20 min', fig: null,
+      do: ['<code>magnettest/magnettest.py</code> auf den Pi kopieren (USB-Stick oder <code>scp</code>).', 'Im Terminal: <code>python3 magnettest.py</code>. gpiozero ist bei Raspberry Pi OS dabei.', 'Befehl <code>a</code>: Der Magnet muss einen Schraubendreher anziehen. Befehl <code>o</code>: wieder aus.', 'Strom messen: Multimeter auf 10 A, in Reihe in eine Magnetleitung, <code>a</code> eingeben, Wert notieren. Leistung = 12 V × Strom.', 'Magnet 1 Minute an lassen, dann anfassen: lauwarm ist in Ordnung. Das Programm schaltet nach 30 s (P) selbst ab, mit erneutem <code>a</code> weiter.'],
+      need: null, check: ['Magnet schaltet per a und o', 'Strom notiert'] },
+    { id: 'aufbau', t: 'Testaufbau', time: '20 min', fig: 'setup',
+      do: ['Raster-Vorlage <code>magnettest/vorlage_raster_a4.svg</code> mit 100 % drucken, das 100-mm-Lineal nachmessen.', 'Vorlage mit Klebeband unter die Acrylplatte kleben, Druckseite nach oben.', 'Vier Stützen links und rechts der Schlittenbahn aufstellen, quer etwa 120 mm, längs etwa 220 mm Abstand (P). Platte auflegen.', 'Führungsleiste so legen, dass die Magnetmitte genau unter der roten Fahrlinie läuft. Die Magnetmitte liegt 30 mm von der Schlittenkante.', 'Mit dem Messschieber in der Plattenmitte prüfen, dass die Platte nicht durchhängt.'],
+      need: null, check: ['Schlitten läuft an der Leiste unter der Fahrlinie', 'Platte liegt eben auf'] },
+    { id: 't1', t: 'Test 1: Stahlfigur mitnehmen', time: '15 min', fig: 'top',
+      do: ['Stahlfigur auf die Fahrlinie über den Magneten stellen, <code>a</code>.', 'Schlitten an der Leiste langsam 150 mm schieben, dann zügig (etwa eine Sekunde für 150 mm, das sind die geplanten 80 bis 150 mm/s).', 'Folgt die Figur? Bleibt sie mittig über dem Magneten?', 'Dann unter jede Stütze eine 0,6- und eine 1-mm-Distanz legen (Spalt ≈ 8,2 mm wie in aufbau.md) und wiederholen.', '<code>o</code>, Schlitten wegschieben: Die Figur muss stehen bleiben.'],
+      need: null, check: ['Ergebnis notiert (Auswertung am Ende)'] },
+    { id: 't2', t: 'Test 2: Nachbarfigur', time: '15 min', fig: 'top-n',
+      do: ['Zweite Stahlfigur in einen blauen Kreis neben der Fahrlinie stellen (25 mm Abstand).', 'Mit der ersten Figur (Magnet an) an der Nachbarin vorbeifahren.', 'Bewegt sich die Nachbarin, auch nur ein wenig? Das ist der kritische Fall auf dem echten Brett.', 'Dasselbe mit Magnet aus.'],
+      need: null, check: ['Ergebnis notiert'] },
+    { id: 't3', t: 'Test 3: Magnetfigur und Gegenpuls', time: '30 min', fig: 'top',
+      do: ['Magnetfigur über den Magneten, <code>a</code>, schieben: Folgt sie? Wenn sie abgestoßen wird, Kabel an OUT1 und OUT2 tauschen.', 'Loslassen ohne Gegenpuls: <code>o</code>, dann wegschieben. Vermutlich geht die Figur mit, weil der Eisenkern sie anzieht.', 'Mit Gegenpuls: <code>l 20</code>, <code>l 50</code>, <code>l 100</code>, <code>l 200</code> jeweils mit sofortigem Wegschieben. Ab welcher Dauer bleibt sie stehen?', 'Klappt keiner: <code>r 30</code> (leicht abstoßen halten), wegschieben, dann <code>o</code>. Stärke 20 bis 60 % probieren.', 'Zum Schluss Test 2 mit Magnetfiguren, besonders mit Magnet aus beim Vorbeifahren.'],
+      need: null, check: ['Ergebnis notiert, beste Pulsdauer notiert'] },
+    { id: 't4', t: 'Test 4: Hall-Sensor (optional)', time: '15 min', fig: null,
+      do: ['A3144 mit Klebeband unter die Acrylplatte kleben, beschriftete Seite nach oben, mitten unter ein Feld.', 'Im Programm <code>w</code>: zeigt Änderungen an.', 'Magnetfigur über den Sensor stellen: "Magnet erkannt"? Dann Stahlfigur: Hier erwartet man nichts.', 'Reagiert er bei der Magnetfigur nicht: Figur umdrehen. Der A3144 reagiert nur auf einen Pol.'],
+      need: null, check: ['Ergebnis notiert'] },
+    { id: 'gate', t: 'Auswertung: weiter oder nicht?', time: '5 min', gate: true, fig: null, do: [], need: null, check: [] }
+  ]},
+  { id: 'p2', t: '2 · Portal bauen', steps: [
+    { id: 'kauf2', t: 'Mechanik und Steuerung bestellen', time: 'ca. 280 €', fig: null,
+      do: ['Erst nach "weiter" in der Auswertung.', 'Zusätzlich Lötkolben und Zubehör, falls noch nicht gekauft. Einschmelzmuttern setzt du mit dem Lötkolben.'],
+      need: [['E01', 'E06', 'E07', 'E08', 'E09', 'E10', 'E11', 'M01', 'M02', 'M03', 'M04', 'M05', 'M06', 'M07', 'M08', 'M09', 'M10'], 'Portal und Steuerung'],
+      check: ['Bestellt', 'Geliefert'] },
+    { id: 'cad', t: 'Druckteile drucken', time: 'offen', fig: null,
+      do: ['Rollenwagen (3×), Schlitten mit Magnetaufnahme, Motorhalter (2×), Umlenkrollenhalter, Endschalterhalter, Füße, Kabelkanal.', 'Alles unter 180 mm, also passend für den A1 Mini.', 'Einschmelzmuttern M3 mit der Einschmelzspitze senkrecht setzen, 220 bis 240 °C (P) für PLA.'],
+      need: [['W02', 'W12'], 'Werkzeug'],
+      note: 'Diese Teile sind noch nicht konstruiert. Das ist der nächste Arbeitsschritt nach einem erfolgreichen Magnettest, Maße hängen am Testergebnis.',
+      check: ['Alle Druckteile da'] },
+    { id: 'rahmen', t: 'Rahmen verschrauben', time: '1 h', fig: 'frame',
+      do: ['Vier 500-mm-Profile mit den Winkeln zu einem Rechteck verschrauben, Schrauben nur leicht anziehen.', 'Beide Diagonalen messen. Rahmen drücken, bis sie gleich lang sind, dann festziehen.', 'Auf einen ebenen Tisch legen: Wackelt er, eine Ecke lösen und neu ausrichten.'],
+      need: null, check: ['Diagonalen gleich', 'Rahmen liegt plan'] },
+    { id: 'rollen', t: 'Rollenwagen und Brücke', time: '1 bis 2 h', fig: null,
+      do: ['Je Wagen 2 feste Rollen und 2 Rollen auf Exzentermuttern.', 'Exzenter drehen, bis die Rollen das Profil berühren: Wagen läuft ohne Spiel, die Rollen lassen sich mit zwei Fingern gerade noch gegen Widerstand drehen.', 'Brücke (fünftes Profil) auf die beiden Y-Wagen schrauben, Schlitten-Wagen auf die Brücke.', 'Brücke von Hand verschieben: läuft sie überall gleich leicht, ohne zu klemmen?'],
+      need: null, check: ['Kein Spiel, kein Klemmen'] },
+    { id: 'riemen', t: 'Motoren und Riemen', time: '1 bis 2 h', fig: 'belt',
+      do: ['Motoren hinten links (A) und hinten rechts (B), Riemenräder mit Madenschraube auf die flache Seite der Welle.', 'Riemen wie gezeichnet führen: Schlitten, Brückenende links, Motor A, Motor B, Brückenende rechts, Schlitten.', 'Riemen spannen, bis er beim Zupfen leicht brummt. Beide Hälften gleich straff.', 'Schlitten von Hand bewegen: Beide Motoren drehen mit.'],
+      need: null, check: ['Riemen gespannt, nichts schleift'] },
+    { id: 'elektrik', t: 'Steuerung anschließen', time: '1 h', fig: 'skr',
+      do: ['SKR Mini E3 V3 auf eine Grundplatte oder in ein gedrucktes Gehäuse.', 'Motoren, Endschalter: nur einstecken. Welche Buchse welche ist, steht im offiziellen Pinout von BIGTREETECH.', 'DRV8871: IN1 und IN2 an zwei freie Signal-Pins des SKR (aus dem Pinout), Masse verbinden. Leistungsseite an 12 V.', 'Netzteil an die Schraubklemme des SKR, Polung mit dem Multimeter prüfen, bevor das Board Strom bekommt.', 'USB zum Pi 5.'],
+      need: null, note: 'Pins des SKR stehen hier bewusst nicht. Sie werden aus dem Pinout abgelesen, nicht geraten.',
+      check: ['Polung geprüft', 'Alles eingesteckt'] },
+    { id: 'klipper', t: 'Klipper und erste Fahrt', time: '2 bis 3 h', fig: null,
+      do: ['Auf dem Pi Klipper mit Moonraker installieren, zum Beispiel über das Installationsskript KIAUH.', 'Firmware für das SKR bauen. Die Einstellungen stehen im Kopf der Beispielkonfiguration für das SKR Mini E3 V3 im Klipper-Repository. Datei auf SD-Karte, Board damit starten.', '<code>printer.cfg</code>: Kinematik <code>corexy</code>. Die Gleichungen sind für H-Bot dieselben.', 'Ersten Befehl mit kleinem Weg und niedriger Geschwindigkeit. Fährt eine Achse falsch herum: Motorrichtung in der Konfiguration umkehren.', 'Referenzfahrt testen, dann jede Feldmitte anfahren.'],
+      need: null, check: ['Referenzfahrt klappt', 'a1 und h8 werden genau getroffen'] }
+  ]},
+  { id: 'p3', t: '3 · Brett und Figuren', steps: [
+    { id: 'glas', t: 'Glas und Motiv', time: '1 Woche Lieferzeit (Schätzung)', fig: 'glass',
+      do: ['Floatglas 4 mm, 540 × 460 mm (P), Kanten geschliffen, bei einer Glaserei in Karlsruhe zuschneiden lassen.', 'Schachbrettmotiv in Originalgröße im Copyshop drucken: Felder 50 mm, Parkspuren links und rechts.', 'Glashalter so einstellen, dass der Abstand Polfläche bis Glasunterseite dem im Test bewährten Spalt entspricht.'],
+      need: [['B01', 'B02'], 'Lokal besorgen'], check: ['Glas liegt, Spalt eingestellt'] },
+    { id: 'figuren', t: '32 Figuren drucken', time: '1 bis 2 Tage Druck (Schätzung)', fig: 'figure',
+      do: ['Variante aus dem Test: Stahl oder Magnet im Fuß.', 'Jede Figur höchstens 24 mm breit, auf jeder Höhe. Das ist die Regel, die alles andere bestimmt.', 'Bestücken wie im Test, PTFE-Band unter jeden Fuß.'],
+      need: [['B06'], 'Material'], check: ['32 Figuren fertig'] },
+    { id: 'software3', t: 'Erste Partie', time: 'ein Abend', fig: null,
+      do: ['Auf dem Pi: python-chess und eine Engine (Stockfish per <code>apt</code>).', 'Kleines Python-Skript: liest deinen Zug von der Tastatur, fragt die Engine, plant den Weg über die Linien und schickt G-Code an Klipper (über die HTTP-Schnittstelle von Moonraker).', 'Magnet an und aus über die beiden Pins aus Stufe 2, Gegenpulsdauer aus dem Test.'],
+      need: null, check: ['Die Engine zieht selbst'] }
+  ]},
+  { id: 'p4', t: '4 · Zugerkennung', steps: [
+    { id: 'wahl', t: 'Weg wählen', time: 'Entscheidung', fig: 'sensor',
+      do: ['Weg A: Sensorstreifen fertig bestückt beim Platinenhersteller bestellen. Kein Löten, aber der Platinenentwurf muss erst gemacht werden.', 'Weg B: 64 A3144 liegend in eine gedruckte Rasterplatte, verdrahtet an 4 MCP23017-Module. Rund 190 Lötstellen.', 'Beide setzen Magnete in den Figuren voraus (Test 3 und 4 bestanden).'],
+      need: [['S03', 'S02'], 'Weg B'], note: 'Offene Entscheidung. Die trifft das Team, nicht diese Anleitung.', check: ['Weg entschieden'] }
+  ]}
+];
+const ALL = PHASES.flatMap(p => p.steps.map(s => ({ ...s, ph: p })));
+let done = store.get('done', {});
+let bcur = Math.max(0, ALL.findIndex(s => s.id === store.get('cur', 'werkzeug')));
+
+function renderNav() {
+  $('#bnav').innerHTML = PHASES.map(p => {
+    const n = p.steps.filter(s => done[s.id]).length;
+    return `<div class="phase"><div class="ph"><span>${esc(p.t)}</span><span class="muted">${n}/${p.steps.length}</span></div><ol>${p.steps.map(s => {
+      const i = ALL.findIndex(a => a.id === s.id);
+      return `<li><button data-i="${i}" ${i === bcur ? 'aria-current="step"' : ''}><span class="dot ${done[s.id] ? 'done' : ''}"></span><span>${esc(s.t)}</span></button></li>`;
+    }).join('')}</ol></div>`;
+  }).join('');
+}
+$('#bnav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { bcur = +b.dataset.i; renderStep(); } });
+
+function renderStep() {
+  const s = ALL[bcur];
+  store.set('cur', s.id);
+  const checks = store.get('chk', {});
+  const fig = s.fig ? (s.fig === 'top-n' ? SVG.top(true) : SVG[s.fig](false)) : '';
+  let h = `<div class="muted small">${esc(s.ph.t)} · Schritt ${s.ph.steps.indexOf(s.ph.steps.find(x => x.id === s.id)) + 1} von ${s.ph.steps.length}</div>
+    <h2>${esc(s.t)}</h2><div class="meta"><span class="pill">${esc(s.time)}</span>${done[s.id] ? '<span class="pill on">erledigt</span>' : ''}</div>`;
+  if (s.gate) h += gateHTML();
+  else {
+    if (fig) h += `<figure class="figure"><div class="svgbox">${fig}</div><figcaption>Schematisch, nicht maßstäblich. Maße mit (P) sind Vorschläge.</figcaption></figure>`;
+    h += `<div class="cols"><div><h3>So geht's</h3><ol class="do">${s.do.map(d => `<li>${d}</li>`).join('')}</ol>${s.note ? `<div class="note info">${s.note}</div>` : ''}</div><div>`;
+    if (s.need) h += needList(s.need[0], s.need[1]);
+    if (s.check.length) h += `<h3 style="margin-top:${s.need ? 14 : 0}px">Prüfen</h3><div class="checks">${s.check.map((c, k) => {
+      const key = s.id + ':' + k;
+      return `<label><input type="checkbox" id="c-${key}" data-k="${key}" ${checks[key] ? 'checked' : ''}><span>${esc(c)}</span></label>`;
+    }).join('')}</div>`;
+    h += `</div></div>`;
+  }
+  h += `<div class="navbtns"><button id="bPrev" ${bcur === 0 ? 'disabled' : ''}>Zurück</button>
+    <button id="bDone">${done[s.id] ? 'Als offen markieren' : 'Erledigt'}</button>
+    <button id="bNext" class="primary" ${bcur === ALL.length - 1 ? 'disabled' : ''}>Weiter</button></div>`;
+  $('#bcard').innerHTML = h;
+  $('#bPrev').onclick = () => { bcur--; renderStep(); scrollCard(); };
+  $('#bNext').onclick = () => { bcur++; renderStep(); scrollCard(); };
+  $('#bDone').onclick = () => { done[s.id] = !done[s.id]; store.set('done', done); if (done[s.id] && bcur < ALL.length - 1) bcur++; renderStep(); };
+  $('#bcard').querySelectorAll('.checks input').forEach(inp => inp.onchange = () => {
+    const c = store.get('chk', {}); c[inp.dataset.k] = inp.checked; store.set('chk', c);
+    const all = s.check.every((_, k) => c[s.id + ':' + k]);
+    if (all && !done[s.id]) { done[s.id] = true; store.set('done', done); renderStep(); } else renderNav();
+  });
+  if (s.gate) wireGate();
+  renderNav();
+}
+function scrollCard() { const r = $('#bcard').getBoundingClientRect(); if (r.top < 0) $('#bcard').scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' }); }
+
+/* ---------- Auswertung ---------- */
+const QS = [
+  ['s_follow', 'Stahlfigur folgt beim Grundspalt (≈ 6,6 mm)'],
+  ['s_follow8', 'Stahlfigur folgt auch bei ≈ 8,2 mm'],
+  ['s_release', 'Stahlfigur bleibt nach "o" stehen'],
+  ['s_nb', 'Stahl-Nachbarin bleibt stehen, wenn beladener Magnet vorbeifährt'],
+  ['m_follow', 'Magnetfigur folgt'],
+  ['m_release', 'Magnetfigur bleibt nach Gegenpuls oder "r" stehen'],
+  ['m_nb_off', 'Magnet-Nachbarin bleibt stehen, wenn Magnet AUS vorbeifährt'],
+  ['m_nb_on', 'Magnet-Nachbarin bleibt stehen, wenn beladener Magnet vorbeifährt'],
+  ['hall', 'Hall-Sensor erkennt Magnetfigur durch die Platte']
+];
+function gateHTML() {
+  const r = store.get('res', {});
+  return `<p class="sub">Trag ein, was du gesehen hast. Daraus ergibt sich, ob sich der große Einkauf lohnt und welche Figurvariante gebaut wird.</p>
+    <div class="eval" id="eval">${QS.map(([k, q]) => `<div class="q"><span>${esc(q)}</span><span class="seg" role="radiogroup" aria-label="${esc(q)}">${[['ja', 'ja'], ['nein', 'nein'], ['', 'offen']].map(([v, l]) =>
+      `<label><input type="radio" name="${k}" id="r-${k}-${l}" value="${v}" ${(r[k] || '') === v ? 'checked' : ''}><span>${l}</span></label>`).join('')}</span></div>`).join('')}
+      <div class="q"><span>Strom des Elektromagneten in A</span><input type="number" id="r-amp" step="0.01" min="0" value="${r.amp ?? ''}"></div>
+      <div class="q"><span>Beste Gegenpulsdauer in ms</span><input type="number" id="r-ms" step="10" min="0" value="${r.ms ?? ''}"></div>
+    </div>
+    <div id="verdict"></div>
+    <h3 style="margin-top:14px">Ergebnis zum Einfügen ins Repo</h3>
+    <textarea id="mdout" readonly aria-label="Ergebnis als Markdown"></textarea>
+    <div class="row" style="margin-top:6px"><button id="copy">Kopieren</button><span class="small muted" id="copied"></span></div>`;
+}
+function verdict(r) {
+  const y = k => r[k] === 'ja', n = k => r[k] === 'nein';
+  const steel = y('s_follow') && y('s_release') && y('s_nb');
+  const mag = y('m_follow') && y('m_release') && y('m_nb_off') && y('m_nb_on');
+  const filled = QS.filter(([k]) => r[k]).length;
+  if (filled < 4) return ['wait', 'Noch zu wenig eingetragen', 'Mindestens Test 1 bis 3 ausfüllen.'];
+  if (n('s_follow') && n('m_follow')) return ['stop', 'Stopp: Magnet zu schwach', 'Nicht weiter einkaufen. Möglichkeiten: Spalt verkleinern (Stützen 1 mm niedriger drucken), stärkeren Elektromagneten testen, Figur schwerer oder leichter machen. Werte notieren und besprechen.'];
+  if (mag && y('hall')) return ['go', 'Weiter: Magnet im Fuß', `Figuren mit Neodym-Magnet, Loslassen mit ${r.ms ? r.ms + ' ms ' : ''}Gegenpuls. Zugerkennung mit Hall-Sensoren funktioniert. Stufe 2 bestellen.${y('s_follow8') ? '' : ' Achtung: Weg B (dickere Sensorlage) nur, wenn der Spalt reicht.'}`];
+  if (mag) return ['go', 'Weiter: Magnet im Fuß', 'Mechanisch passt es. Hall-Test noch offen oder negativ: vor Stufe 4 klären.'];
+  if (steel) return ['go', 'Weiter mit Stahl, Zugerkennung offen', 'Das Brett kann fahren. Hall-Sensoren erkennen Stahl aber nicht. Für die Zugerkennung bleibt Kamera, Eingabe per Handy oder doch Magnet im Fuß. Stufe 2 und 3 sind davon unabhängig.'];
+  if (y('m_follow') && n('m_release')) return ['stop', 'Magnetfigur löst sich nicht', 'Längere Pulse oder "r" mit mehr Prozent probieren. Klappt das nicht: Stahl im Fuß, wenn Test 1 und 2 mit Stahl bestanden sind.'];
+  if (n('s_nb') || n('m_nb_off') || n('m_nb_on')) return ['stop', 'Nachbarfigur wird mitgezogen', 'Das bricht die Linienregel. Möglich: schwächer schalten (a 60), kleineren Magneten in der Figur, schwerere Figur. Nicht weiter einkaufen, bevor das gelöst ist.'];
+  return ['wait', 'Noch nicht eindeutig', 'Fehlende Tests nachholen.'];
+}
+function wireGate() {
+  const upd = () => {
+    const r = {};
+    QS.forEach(([k]) => { const c = document.querySelector(`input[name="${k}"]:checked`); r[k] = c ? c.value : ''; });
+    r.amp = $('#r-amp').value; r.ms = $('#r-ms').value;
+    store.set('res', r);
+    const [cls, head, body] = verdict(r);
+    $('#verdict').innerHTML = `<div class="verdict ${cls}"><h3>${esc(head)}</h3><div>${esc(body)}</div></div>`;
+    const amp = parseFloat(r.amp);
+    $('#mdout').value = `## Magnettest ${new Date().toLocaleDateString('de-DE')}\n\n| Test | Ergebnis |\n|---|---|\n` +
+      QS.map(([k, q]) => `| ${q} | ${r[k] || 'offen'} |`).join('\n') +
+      `\n| Strom Elektromagnet | ${r.amp ? r.amp + ' A' + (isFinite(amp) ? ` (≈ ${(amp * 12).toFixed(1)} W)` : '') : 'offen'} |\n| Beste Gegenpulsdauer | ${r.ms ? r.ms + ' ms' : 'offen'} |\n\nFazit: ${head}. ${body}\n`;
+    if (cls === 'go' && !done.gate) { done.gate = true; store.set('done', done); renderNav(); }
+  };
+  $('#eval').addEventListener('change', upd);
+  $('#eval').addEventListener('input', upd);
+  $('#copy').onclick = () => {
+    const t = $('#mdout');
+    navigator.clipboard.writeText(t.value).then(() => $('#copied').textContent = 'Kopiert').catch(() => { t.select(); $('#copied').textContent = 'Markiert, mit Strg+C kopieren'; });
+  };
+  upd();
+}
+
+/* ------------------------------------------------------------ Start */
+go(0, false);
+renderStep();
+showTab(location.hash === '#bauen' ? 'bauen' : 'ablauf');
+})();
+</script>
+</body>
+</html>

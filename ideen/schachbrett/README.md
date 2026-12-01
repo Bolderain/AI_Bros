@@ -6,6 +6,7 @@ Stand: 04.10.2026, Vorschlag von Kevin B. Noch nicht entschieden, eine von mehre
 > [`aufbau.md`](aufbau.md). Ein 59-Sekunden-Erklärvideo liegt unter [`video/`](video/),
 > ein drehbares 3D-Modell der Mechanik unter [`3d/`](3d/).
 > Nachbau für Löt-Einsteiger mit Einkaufsliste (Vorschlag): [`nachbau-einsteiger.md`](nachbau-einsteiger.md).
+> Schritt-für-Schritt-Anleitung und Ablauf eines Zugs: [`anleitung/index.html`](anleitung/index.html), Magnettest zuerst: [`magnettest/`](magnettest/).
 > Zwischenzeitlich entschieden: **geschalteter Elektromagnet** statt abgesenktem
 > Permanentmagnet, und **H-Bot** (ein Riemen) statt CoreXY.
 
