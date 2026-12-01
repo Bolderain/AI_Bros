@@ -44,6 +44,7 @@ ein halbes Feld.
 
 - Idee: [`ideen/schachbrett/README.md`](ideen/schachbrett/README.md)
 - Aufbau, Magnetspalt und Stückliste: [`ideen/schachbrett/aufbau.md`](ideen/schachbrett/aufbau.md)
+- Nachbau für Löt-Einsteiger, Einkaufsliste mit Links: [`ideen/schachbrett/nachbau-einsteiger.md`](ideen/schachbrett/nachbau-einsteiger.md)
 - Erklärvideo, 59 s: [`ideen/schachbrett/video/`](ideen/schachbrett/video/)
 - Mechanik in 3D zum Drehen: [`ideen/schachbrett/3d/`](ideen/schachbrett/3d/)
 
